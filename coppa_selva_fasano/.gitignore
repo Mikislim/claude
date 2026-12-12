@@ -1,0 +1,5 @@
+build/
+data/dem.npz
+data/roads.parquet
+data/tiles/
+__pycache__/
