@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 import kn5, textures as T
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--start', default='40.82993,17.35025', help='lat,lon of start line')
+ap.add_argument('--start', default='40.8301,17.3503', help='lat,lon of start line')
 ap.add_argument('--length', type=float, default=5500.0, help='race length in metres (if --finish not given)')
-ap.add_argument('--finish', default=None, help='lat,lon of finish line')
+ap.add_argument('--finish', default='40.7890,17.3445', help='lat,lon of finish line')
 args = ap.parse_args()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

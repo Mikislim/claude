@@ -4,10 +4,10 @@ Cronoscalata Fasano → Selva di Fasano lungo la **SS172 dei Trulli** (Puglia), 
 
 | | |
 |---|---|
-| Lunghezza | 5,50 km |
-| Partenza | 40.82993, 17.35025 – ~139 m s.l.m. |
-| Arrivo | Selva di Fasano – ~360 m s.l.m. |
-| Dislivello | ~221 m |
+| Lunghezza | 5,31 km |
+| Partenza | 40.8301, 17.3503 – ~138 m s.l.m. |
+| Arrivo | 40.7890, 17.3445 – ~358 m s.l.m. |
+| Dislivello | ~220 m |
 | Larghezza | 7 m + banchine, guardrail su entrambi i lati |
 | Box / griglia | 10 |
 
@@ -35,7 +35,7 @@ python ../tools/fetch_dem.py          # altimetria (AWS Terrain Tiles)
 python ../tools/fetch_roads.py        # strade (Overture Maps), opzionale: ss172.json è già incluso
 python ../tools/extract_route.py      # opzionale
 cd ../tools
-python build_track.py --start 40.82993,17.35025 --finish LAT,LON
+python build_track.py --start 40.8301,17.3503 --finish 40.7890,17.3445
 ```
 Dipendenze: `numpy scipy pillow pyarrow shapely networkx`.
 
