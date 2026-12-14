@@ -86,6 +86,7 @@ export async function inviteMember(f: FormData) {
   if (!m?.email) back(f, `/staff/clienti/${memberId}`, { err: "Serve un'email per invitare il cliente." });
   if (m.profile_id) back(f, `/staff/clienti/${memberId}`, { err: "Il cliente ha già un account." });
 
+  if (!process.env.SUPABASE_SECRET_KEY) back(f, `/staff/clienti/${memberId}`, { err: "Manca la chiave SUPABASE_SECRET_KEY su Vercel." });
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const { error } = await createSecretClient().auth.admin.inviteUserByEmail(m.email, {
     data: { full_name: m.full_name },
@@ -379,6 +380,9 @@ export async function createAccess(memberId: string): Promise<AccessResult> {
   const { data: m } = await supabase.from("members").select("email, full_name, profile_id").eq("id", memberId).single();
   if (!m) return { error: "Cliente non trovato." };
   if (!m.email) return { error: "Aggiungi prima l'email del cliente nei suoi dati: sarà il suo nome utente." };
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    return { error: "Manca la chiave SUPABASE_SECRET_KEY nelle variabili d'ambiente di Vercel: aggiungila e ripubblica l'app." };
+  }
 
   const admin = createSecretClient();
   const password = tempPassword();
