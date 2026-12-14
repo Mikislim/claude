@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.search = "";
   url.pathname = ok ? next : "/login";
-  if (!ok) url.searchParams.set("e", "link");
+  // Senza token nell'indirizzo può essere un link standard di Supabase con l'accesso
+  // dopo "#": il browser lo conserva nel redirect e lo gestisce HashSession.
+  if (!ok && (tokenHash || code)) url.searchParams.set("e", "link");
   return NextResponse.redirect(url);
 }

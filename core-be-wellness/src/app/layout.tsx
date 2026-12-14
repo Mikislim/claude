@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import { HashSession } from "@/components/HashSession";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
@@ -19,7 +20,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="it" className={sans.variable}>
-      <body>{children}</body>
+      <body>
+        <HashSession />
+        {children}
+      </body>
     </html>
   );
 }

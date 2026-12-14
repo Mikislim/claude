@@ -9,8 +9,9 @@ import { KIND_LABEL, type Certificate, type Charge, type Member } from "@/lib/ty
 import { Flash, type FlashParams } from "@/components/Flash";
 import { MemberForm } from "@/components/MemberForm";
 import { CertPill } from "@/components/CertPill";
+import { AccessBox } from "@/components/AccessBox";
 import {
-  addCharge, addFixed, archiveMember, deleteCharge, deleteMember, inviteMember, markPaid, removeFixed, reviewCert, unarchiveMember,
+  addCharge, addFixed, archiveMember, deleteCharge, deleteMember, markPaid, removeFixed, reviewCert, unarchiveMember,
 } from "../../actions";
 
 export const metadata: Metadata = { title: "Cliente" };
@@ -58,15 +59,15 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
         <h1>{m.full_name}</h1>
         <span className="row">
           {m.archived_at && <span className="pill warn">Archiviato</span>}
-          {m.profile_id ? <span className="pill ok">App attiva</span> : (
-            <form action={inviteMember}><input type="hidden" name="id" value={id} /><button className="primary" disabled={!m.email}>Invita all&apos;app</button></form>
-          )}
+          {m.profile_id ? <span className="pill ok">App attiva</span> : <span className="pill">App non attiva</span>}
         </span>
       </div>
 
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
         <section>
           <div className="card"><h2>Percorso e dati</h2><MemberForm m={m} trainers={tr.list} /></div>
+
+          {!m.archived_at && <AccessBox memberId={id} hasAccount={!!m.profile_id} hasEmail={!!m.email} />}
 
           <div className="card">
             <h2>Appuntamenti fissi</h2>

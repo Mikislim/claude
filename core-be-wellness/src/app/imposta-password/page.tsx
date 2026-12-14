@@ -9,6 +9,7 @@ export default function SetPasswordPage() {
     <div className="auth">
       <div style={{ width: "100%", maxWidth: 380 }}>
         <Brand />
+        <p style={{ color: "#fff", textAlign: "center", marginBottom: 14 }}>Benvenuto! Scegli la password che userai per entrare.</p>
         <PasswordForm />
       </div>
     </div>

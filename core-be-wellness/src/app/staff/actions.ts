@@ -356,3 +356,56 @@ export async function setSlotTrainer(f: FormData) {
   await supabase.from("slots").update({ trainer_id: UUID.test(trainer) ? trainer : null }).eq("id", id(f, "id"));
   back(f, "/staff/impostazioni", { ok: "Trainer dell'orario aggiornato (vale per le settimane non ancora create)." });
 }
+
+// ── Accesso creato dallo staff (senza email) ──
+export type AccessResult = { password?: string; email?: string; error?: string };
+
+const PW_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"; // niente caratteri che si confondono (l, 1, o, 0…)
+function tempPassword(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const s = Array.from(bytes, (b) => PW_CHARS[b % PW_CHARS.length]).join("");
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+}
+
+/**
+ * Crea l'account del cliente (o gli dà una nuova password temporanea se l'account
+ * esiste già, anche se creato da un invito non completato). La password viene
+ * mostrata una volta allo staff e va cambiata dal cliente al primo accesso.
+ */
+export async function createAccess(memberId: string): Promise<AccessResult> {
+  await requireStaff();
+  if (!UUID.test(memberId)) return { error: "Cliente non valido." };
+  const supabase = await createClient();
+  const { data: m } = await supabase.from("members").select("email, full_name, profile_id").eq("id", memberId).single();
+  if (!m) return { error: "Cliente non trovato." };
+  if (!m.email) return { error: "Aggiungi prima l'email del cliente nei suoi dati: sarà il suo nome utente." };
+
+  const admin = createSecretClient();
+  const password = tempPassword();
+  const meta = { full_name: m.full_name, must_change_password: true };
+  const email = m.email.toLowerCase();
+
+  let userId: string | null = m.profile_id;
+  if (!userId) {
+    const { data: list, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
+    if (error) return { error: "Non riesco a leggere gli account: " + error.message };
+    userId = list.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null;
+  }
+
+  if (userId) {
+    const { data: prof } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (prof && prof.role !== "client") return { error: "Questa email appartiene a un account dello staff." };
+    const { error } = await admin.auth.admin.updateUserById(userId, { password, email_confirm: true, user_metadata: meta });
+    if (error) return { error: "Password non impostata: " + error.message };
+    if (!m.profile_id) {
+      const { error: linkErr } = await admin.from("members").update({ profile_id: userId }).eq("id", memberId);
+      if (linkErr) return { error: "Questo account è già collegato a un altro cliente." };
+    }
+  } else {
+    const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: meta });
+    if (error) return { error: "Account non creato: " + error.message };
+  }
+
+  revalidatePath("/staff", "layout");
+  return { password, email };
+}

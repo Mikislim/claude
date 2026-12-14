@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 import type { Role } from "./types";
 
-export type Me = { userId: string; email: string; role: Role; name: string; memberId: string | null; trainerId: string | null };
+export type Me = {
+  userId: string; email: string; role: Role; name: string; memberId: string | null; trainerId: string | null;
+  /** Password temporanea data dallo staff: va cambiata al primo accesso */
+  mustChange: boolean;
+};
 
 // Chi è l'utente collegato (una sola lettura per richiesta).
 export const getMe = cache(async (): Promise<Me | null> => {
@@ -25,6 +29,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
     name: trainer?.name || member?.full_name || profile?.full_name || auth.user.email || "",
     memberId: member?.id ?? null,
     trainerId: trainer?.id ?? null,
+    mustChange: auth.user.user_metadata?.must_change_password === true,
   };
 });
 
@@ -33,6 +38,7 @@ export const isStaffRole = (r: Role) => r === "admin" || r === "trainer";
 export async function requireStaff(): Promise<Me> {
   const me = await getMe();
   if (!me) redirect("/login");
+  if (me.mustChange) redirect("/imposta-password");
   if (!isStaffRole(me.role)) redirect("/app");
   return me;
 }
@@ -40,6 +46,7 @@ export async function requireStaff(): Promise<Me> {
 export async function requireClient(): Promise<Me & { memberId: string }> {
   const me = await getMe();
   if (!me) redirect("/login");
+  if (me.mustChange) redirect("/imposta-password");
   if (isStaffRole(me.role)) redirect("/staff");
   if (!me.memberId) redirect("/login?e=nomember");
   return me as Me & { memberId: string };

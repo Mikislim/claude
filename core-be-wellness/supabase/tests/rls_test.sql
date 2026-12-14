@@ -145,4 +145,19 @@ do $$ begin
   assert (select count(*) from public.notifications where read_at is not null) = 3, 'notifiche non segnate come lette';
 end $$;
 
+-- ── Invito prima della scheda cliente: il collegamento avviene alla creazione della scheda ──
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000005', 'paolo@example.com');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+insert into public.members (full_name, email) values ('Paolo Verdi', 'Paolo@Example.com');
+-- Un admin con la stessa email di un cliente non viene collegato
+insert into public.members (full_name, email) values ('Omonimo Admin', 'admin@example.com');
+reset role;
+do $$ begin
+  assert (select profile_id from public.members where full_name = 'Paolo Verdi') = '00000000-0000-0000-0000-000000000005',
+    'scheda creata dopo l''invito non collegata';
+  assert (select profile_id from public.members where full_name = 'Omonimo Admin') is null,
+    'scheda collegata a un account staff';
+end $$;
+
 select 'TUTTI I CONTROLLI SUPERATI' as esito;
