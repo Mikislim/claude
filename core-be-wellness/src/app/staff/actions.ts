@@ -413,3 +413,79 @@ export async function createAccess(memberId: string): Promise<AccessResult> {
   revalidatePath("/staff", "layout");
   return { password, email };
 }
+
+// ── Accesso al gestionale per i trainer (solo admin) ──
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Dà a un trainer l'accesso al gestionale con una password temporanea.
+ * Con `asAdmin` il trainer diventa anche amministratore. Se l'account esiste
+ * già, aggiorna il ruolo e genera una nuova password temporanea.
+ */
+export async function createStaffAccess(trainerId: string, rawEmail: string, asAdmin: boolean): Promise<AccessResult> {
+  const me = await requireStaff();
+  if (me.role !== "admin") return { error: "Solo l'amministratore può dare accesso al gestionale." };
+  if (!UUID.test(trainerId)) return { error: "Trainer non valido." };
+  const email = String(rawEmail ?? "").trim().toLowerCase().slice(0, 200);
+  if (!EMAIL.test(email)) return { error: "Scrivi un'email valida: sarà il nome utente del trainer." };
+  if (!process.env.SUPABASE_SECRET_KEY) {
+    return { error: "Manca la chiave SUPABASE_SECRET_KEY nelle variabili d'ambiente di Vercel: aggiungila e ripubblica l'app." };
+  }
+
+  const admin = createSecretClient();
+  const { data: t } = await admin.from("trainers").select("id, name, profile_id").eq("id", trainerId).single();
+  if (!t) return { error: "Trainer non trovato." };
+
+  const { data: member } = await admin.from("members").select("id").ilike("email", email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
+  if (member) return { error: "Questa email è di una scheda cliente: per il trainer usa un'altra email." };
+
+  const { data: list, error: listErr } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  if (listErr) return { error: "Non riesco a leggere gli account: " + listErr.message };
+  let userId = list.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null;
+
+  if (userId === me.userId && !asAdmin) return { error: "Non puoi togliere a te stesso il ruolo di amministratore." };
+  if (userId) {
+    const { data: other } = await admin.from("trainers").select("name").eq("profile_id", userId).neq("id", trainerId).maybeSingle();
+    if (other) return { error: `Questa email è già l'accesso di ${other.name}.` };
+  }
+
+  const password = tempPassword();
+  const meta = { full_name: t.name, must_change_password: true };
+  if (userId) {
+    const { error } = await admin.auth.admin.updateUserById(userId, { password, email_confirm: true, user_metadata: meta });
+    if (error) return { error: "Password non impostata: " + error.message };
+  } else {
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: meta });
+    if (error || !data.user) return { error: "Account non creato: " + (error?.message ?? "errore sconosciuto") };
+    userId = data.user.id;
+  }
+
+  // Se il trainer aveva un altro account, quello torna senza accesso al gestionale.
+  if (t.profile_id && t.profile_id !== userId && t.profile_id !== me.userId) {
+    await admin.from("profiles").update({ role: "client" }).eq("id", t.profile_id);
+  }
+  const { error: roleErr } = await admin.from("profiles")
+    .update({ role: asAdmin ? "admin" : "trainer", full_name: t.name }).eq("id", userId);
+  if (roleErr) return { error: "Ruolo non salvato: " + roleErr.message };
+  const { error: linkErr } = await admin.from("trainers").update({ profile_id: userId }).eq("id", trainerId);
+  if (linkErr) return { error: "Account non collegato al trainer: " + linkErr.message };
+
+  revalidatePath("/staff", "layout");
+  return { password, email };
+}
+
+/** Toglie l'accesso al gestionale a un trainer: l'account viene eliminato, lo storico resta. */
+export async function revokeStaffAccess(trainerId: string): Promise<AccessResult> {
+  const me = await requireStaff();
+  if (me.role !== "admin") return { error: "Solo l'amministratore può togliere l'accesso." };
+  if (!UUID.test(trainerId)) return { error: "Trainer non valido." };
+  if (!process.env.SUPABASE_SECRET_KEY) return { error: "Manca la chiave SUPABASE_SECRET_KEY su Vercel." };
+  const admin = createSecretClient();
+  const { data: t } = await admin.from("trainers").select("profile_id").eq("id", trainerId).single();
+  if (!t?.profile_id) return { error: "Questo trainer non ha un accesso." };
+  if (t.profile_id === me.userId) return { error: "Non puoi togliere l'accesso a te stesso." };
+  const { error } = await admin.auth.admin.deleteUser(t.profile_id);
+  if (error) return { error: "Accesso non tolto: " + error.message };
+  revalidatePath("/staff", "layout");
+  return {};
+}

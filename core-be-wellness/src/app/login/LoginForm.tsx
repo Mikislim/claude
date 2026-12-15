@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { forgotPassword, login, type LoginState } from "./actions";
 
 export function LoginForm({ notice }: { notice?: string }) {
@@ -19,7 +20,7 @@ export function LoginForm({ notice }: { notice?: string }) {
       {mode === "login" && (
         <label>
           Password
-          <input name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput name="password" autoComplete="current-password" required />
         </label>
       )}
       <div className="row between">

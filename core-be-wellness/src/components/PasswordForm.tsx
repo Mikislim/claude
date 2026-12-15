@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import { setPassword, type PwState } from "@/app/imposta-password/actions";
 
 export function PasswordForm({ stay = false, title = "Scegli la password" }: { stay?: boolean; title?: string }) {
@@ -12,11 +13,11 @@ export function PasswordForm({ stay = false, title = "Scegli la password" }: { s
       {stay && <input type="hidden" name="stay" value="1" />}
       <label>
         Nuova password
-        <input name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
       </label>
       <label>
         Ripeti la password
-        <input name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+        <PasswordInput name="confirm" autoComplete="new-password" minLength={8} required />
       </label>
       <button className="primary" disabled={pending}>{pending ? "Salvo…" : "Salva password"}</button>
     </form>

@@ -5,6 +5,7 @@ import { time } from "@/lib/format";
 import { loadTrainers, WEEKDAYS } from "@/lib/staff";
 import { KIND_LABEL } from "@/lib/types";
 import { Flash, type FlashParams } from "@/components/Flash";
+import { StaffAccess } from "@/components/StaffAccess";
 import { saveSlot, saveTrainer, setSlotTrainer, toggleSlot } from "../actions";
 
 export const metadata: Metadata = { title: "Orario e trainer" };
@@ -23,6 +24,11 @@ export default async function Settings({ searchParams }: { searchParams: FlashPa
   const used = new Map<string, number>();
   for (const r of sm ?? []) used.set(r.slot_id, (used.get(r.slot_id) ?? 0) + 1);
   const isAdmin = me.role === "admin";
+  const linked = tr.list.map((t) => t.profile_id).filter((v): v is string => !!v);
+  const { data: accounts } = isAdmin && linked.length
+    ? await supabase.from("profiles").select("id, email, role").in("id", linked)
+    : { data: [] as { id: string; email: string; role: string }[] };
+  const accountById = new Map((accounts ?? []).filter((a) => a.role !== "client").map((a) => [a.id, a]));
 
   return (
     <>
@@ -74,6 +80,7 @@ export default async function Settings({ searchParams }: { searchParams: FlashPa
       <section className="card">
         <h2>Trainer</h2>
         {!isAdmin && <p className="mute small">Solo l&apos;amministratore può modificare i trainer.</p>}
+        {isAdmin && <p className="mute small">Con &quot;Dai accesso&quot; il trainer entra nel gestionale con la sua email. Spunta &quot;Anche amministratore&quot; per dargli gli stessi poteri tuoi.</p>}
         <ul className="list">
           {tr.list.map((t) => (
             <li key={t.id}>
@@ -84,6 +91,14 @@ export default async function Settings({ searchParams }: { searchParams: FlashPa
                 <label className="check" style={{ margin: 0 }}><input type="checkbox" name="active" defaultChecked={t.active} disabled={!isAdmin} /> Attivo</label>
                 {isAdmin && <button>Salva</button>}
               </form>
+              {isAdmin && (
+                <StaffAccess
+                  trainerId={t.id}
+                  trainerName={t.name}
+                  account={t.profile_id && accountById.get(t.profile_id) ? { email: accountById.get(t.profile_id)!.email, role: accountById.get(t.profile_id)!.role } : null}
+                  isMe={t.profile_id === me.userId}
+                />
+              )}
             </li>
           ))}
         </ul>

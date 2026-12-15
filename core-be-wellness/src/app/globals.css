@@ -161,3 +161,15 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; color: var
 .hashmsg { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20; max-width: 520px; margin: 0 auto; display: flex; gap: 12px; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px -10px #0008; }
 .pwbox { background: var(--soft); border-radius: 12px; padding: 12px 14px; line-height: 1.9; }
 .pwbox .pw { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15rem; letter-spacing: .04em; user-select: all; }
+
+/* Campo password con pulsante mostra/nascondi */
+.pwfield { position: relative; display: block; margin-top: 4px; }
+.pwfield > input { padding-right: 48px; }
+.pwfield > .pweye {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  min-height: 34px; width: 40px; padding: 0; border: 0; background: transparent; color: var(--mute);
+}
+.pwfield > .pweye:hover { color: var(--ink); }
+.pwfield > .pweye:focus-visible { outline: 2px solid var(--y); outline-offset: 1px; }
+.staffaccess { margin: 6px 0 4px; padding-left: 56px; }
+@media (max-width: 640px) { .staffaccess { padding-left: 0; } }
