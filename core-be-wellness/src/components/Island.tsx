@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -15,20 +16,39 @@ const ICONS: Record<string, React.ReactNode> = {
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS | string; badge?: string | number | null; exact?: boolean };
 
+const matches = (it: NavItem, path: string) => (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/"));
+
 export function Island({ items, label }: { items: NavItem[]; label: string }) {
   const path = usePathname();
+  // La scheda toccata diventa gialla subito, senza aspettare che la pagina sia pronta.
+  // Vale solo finché l'indirizzo non cambia: poi comanda la pagina vera.
+  const [tap, setTap] = useState<{ href: string; from: string } | null>(null);
+  const target = tap && tap.from === path ? tap.href : null;
+
+  const activeIndex = target !== null ? items.findIndex((it) => it.href === target) : items.findIndex((it) => matches(it, path));
+
   return (
-    <nav className="island" aria-label={label}>
-      {items.map((it) => {
-        const active = it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/");
-        return (
-          <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[it.icon]}</svg>
-            {it.label}
-            {it.badge ? <span className="badge">{it.badge}</span> : null}
-          </Link>
-        );
-      })}
+    <nav
+      className="island"
+      aria-label={label}
+      style={{ "--n": items.length, "--i": Math.max(activeIndex, 0) } as React.CSSProperties}
+    >
+      <span className="island-pill" aria-hidden="true" data-on={activeIndex >= 0 ? "" : undefined} />
+      {items.map((it, i) => (
+        <Link
+          key={it.href}
+          href={it.href}
+          aria-current={i === activeIndex ? "page" : undefined}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (!matches(it, path) || path !== it.href) setTap({ href: it.href, from: path });
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[it.icon]}</svg>
+          {it.label}
+          {it.badge ? <span className="badge">{it.badge}</span> : null}
+        </Link>
+      ))}
     </nav>
   );
 }

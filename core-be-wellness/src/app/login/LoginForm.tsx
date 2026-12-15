@@ -1,11 +1,20 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { WELCOME_EVENT } from "@/components/Splash";
 import { PasswordInput } from "@/components/PasswordInput";
 import { forgotPassword, login, type LoginState } from "./actions";
 
 export function LoginForm({ notice }: { notice?: string }) {
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [state, action, pending] = useActionState<LoginState, FormData>(mode === "login" ? login : forgotPassword, {});
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!state.ok) return;
+    window.dispatchEvent(new CustomEvent(WELCOME_EVENT, { detail: state.name }));
+    router.replace("/");
+  }, [state, router]);
 
   return (
     <form action={action} className="card" key={mode}>
@@ -24,7 +33,7 @@ export function LoginForm({ notice }: { notice?: string }) {
         </label>
       )}
       <div className="row between">
-        <button className="primary" disabled={pending}>
+        <button className="primary" disabled={pending || state.ok}>
           {pending ? "Attendi…" : mode === "login" ? "Entra" : "Invia link"}
         </button>
         <button type="button" className="link" onClick={() => setMode(mode === "login" ? "forgot" : "login")}>

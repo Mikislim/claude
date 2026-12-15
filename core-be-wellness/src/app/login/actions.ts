@@ -1,8 +1,7 @@
 "use server";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type LoginState = { error?: string; sent?: boolean };
+export type LoginState = { error?: string; sent?: boolean; ok?: boolean; name?: string };
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim();
@@ -12,7 +11,15 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "Email o password non corretti." };
-  redirect("/");
+  // Il client mostra il benvenuto e poi apre l'area giusta.
+  const { data: { user } } = await supabase.auth.getUser();
+  const [{ data: profile }, { data: member }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", user?.id ?? "").maybeSingle(),
+    supabase.from("members").select("full_name").eq("profile_id", user?.id ?? "").maybeSingle(),
+  ]);
+  const full = (member?.full_name || profile?.full_name || "").trim();
+  const name = full.split(/\s+/)[0] ?? "";
+  return { ok: true, name };
 }
 
 export async function forgotPassword(_: LoginState, form: FormData): Promise<LoginState> {
