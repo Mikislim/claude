@@ -29,7 +29,7 @@ export function Island({ items, label }: { items: NavItem[]; label: string }) {
 
   return (
     <nav
-      className="island"
+      className={items.length >= 5 ? "island compact" : "island"}
       aria-label={label}
       style={{ "--n": items.length, "--i": Math.max(activeIndex, 0) } as React.CSSProperties}
     >
@@ -45,7 +45,7 @@ export function Island({ items, label }: { items: NavItem[]; label: string }) {
           }}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[it.icon]}</svg>
-          {it.label}
+          <span className="lbl">{it.label}</span>
           {it.badge ? <span className="badge">{it.badge}</span> : null}
         </Link>
       ))}

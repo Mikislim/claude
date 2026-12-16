@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <IntroSplash hello={first ? `Ciao, ${first}!` : undefined} />
-        <WelcomeSplash />
+        <WelcomeSplash name={first} />
         <HashSession />
         {children}
       </body>

@@ -92,7 +92,13 @@ nav.island .island-pill { display: none; }
     box-shadow: 0 14px 34px -10px #000c;
   }
   nav.island a { flex: 1; min-width: 0; flex-direction: column; gap: 2px; padding: 8px 2px; border-radius: 20px; font-size: 11px; letter-spacing: -.01em; white-space: nowrap; color: #ffffffb0; justify-content: center; }
-  nav.island:has(> a:nth-of-type(6)) a { font-size: 10px; }
+  /* Gestionale (6 schede): solo icone, l'etichetta compare sulla scheda attiva */
+  nav.island.compact a { padding: 10px 2px; font-size: 10.5px; }
+  nav.island.compact a svg { width: 23px; height: 23px; }
+  nav.island.compact a:not([aria-current]) .lbl { display: none; }
+  nav.island.compact a[aria-current] .lbl { animation: lbl-in .25s ease both; }
+  nav.island.compact { padding: 7px; }
+  nav.island.compact .island-pill { top: 7px; bottom: 7px; left: 7px; width: calc((100% - 14px - (var(--n) - 1) * 2px) / var(--n)); }
   nav.island a[aria-current="page"] { background: transparent; color: #000; }
   nav.island .island-pill {
     display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px; border-radius: 20px; background: var(--y);
@@ -243,3 +249,5 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; color: var
   .splash.welcome { animation-delay: 1.2s !important; }
 }
 html:not(.no-intro) .auth > div { animation-delay: 1.2s; }
+
+@keyframes lbl-in { from { opacity: 0; transform: translateY(3px); } }
