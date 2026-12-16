@@ -489,3 +489,74 @@ export async function revokeStaffAccess(trainerId: string): Promise<AccessResult
   revalidatePath("/staff", "layout");
   return {};
 }
+
+// ── Eliminazioni di cose create per sbaglio ──
+const itDate = (d: string) => d.split("-").reverse().join("/");
+
+/** Elimina una lezione extra. Quelle dell'orario fisso si annullano (si ricreerebbero da sole). */
+export async function deleteSession(f: FormData) {
+  const { supabase } = await db();
+  const sid = id(f, "id");
+  const { data: s } = await supabase.from("sessions").select("slot_id, date, start_time, cancelled").eq("id", sid).single();
+  if (!s) back(f, "/staff/calendario", { err: "Lezione non trovata." });
+  if (s.slot_id) back(f, `/staff/lezione/${sid}`, { err: "È una lezione dell'orario fisso: usa Annulla lezione, oppure togli l'orario da Orario." });
+  const { data: sm } = await supabase.from("session_members").select("member_id").eq("session_id", sid);
+  const { error } = await supabase.from("sessions").delete().eq("id", sid);
+  if (error) back(f, `/staff/lezione/${sid}`, { err: "Lezione non eliminata." });
+  if (!s.cancelled && s.date >= todayISO() && sm?.length) {
+    await supabase.from("notifications").insert(sm.map((r) => ({
+      member_id: r.member_id, kind: "session", title: "Lezione tolta dal calendario", body: `${itDate(s.date)} alle ${s.start_time.slice(0, 5)}`,
+    })));
+  }
+  redirect(`/staff/calendario?ok=${encodeURIComponent("Lezione eliminata.")}`);
+}
+
+/** Elimina un orario fisso: spariscono le sue lezioni future senza schede, quelle passate restano nello storico. */
+export async function deleteSlot(f: FormData) {
+  const { supabase } = await db();
+  const slotId = id(f, "id");
+  const { data: future } = await supabase.from("sessions").select("id").eq("slot_id", slotId).gte("date", todayISO());
+  const ids = (future ?? []).map((r) => r.id);
+  if (ids.length) {
+    const { data: withCards } = await supabase.from("workout_cards").select("session_id").in("session_id", ids);
+    const keep = new Set((withCards ?? []).map((r) => r.session_id));
+    const drop = ids.filter((x) => !keep.has(x));
+    if (drop.length) await supabase.from("sessions").delete().in("id", drop);
+  }
+  const { error } = await supabase.from("slots").delete().eq("id", slotId);
+  back(f, "/staff/impostazioni", error ? { err: "Orario non eliminato." } : { ok: "Orario eliminato. Le lezioni già fatte restano nello storico." });
+}
+
+/** Elimina un trainer (solo admin). Le sue lezioni restano, senza trainer; il suo accesso viene tolto. */
+export async function deleteTrainer(f: FormData) {
+  const { me, supabase } = await db();
+  if (me.role !== "admin") back(f, "/staff/impostazioni", { err: "Solo l'amministratore può eliminare i trainer." });
+  const tid = id(f, "id");
+  const { data: t } = await supabase.from("trainers").select("profile_id").eq("id", tid).single();
+  if (!t) back(f, "/staff/impostazioni", { err: "Trainer non trovato." });
+  if (t.profile_id === me.userId) back(f, "/staff/impostazioni", { err: "Questo trainer sei tu: non puoi eliminarlo." });
+  if (t.profile_id) {
+    if (!process.env.SUPABASE_SECRET_KEY) back(f, "/staff/impostazioni", { err: "Manca la chiave SUPABASE_SECRET_KEY su Vercel: senza non posso togliere l'accesso del trainer." });
+    const { error } = await createSecretClient().auth.admin.deleteUser(t.profile_id);
+    if (error) back(f, "/staff/impostazioni", { err: "Accesso del trainer non tolto: " + error.message });
+  }
+  const { error } = await supabase.from("trainers").delete().eq("id", tid);
+  back(f, "/staff/impostazioni", error
+    ? { err: "Trainer non eliminato." }
+    : { ok: "Trainer eliminato. Le sue lezioni e i suoi orari restano senza trainer: assegnali a un altro." });
+}
+
+/** Ritira un avviso inviato: sparisce dall'app di tutti i clienti che l'avevano ricevuto. */
+export async function deleteNotice(f: FormData) {
+  const { supabase } = await db();
+  const title = str(f, "title", 120);
+  const body = str(f, "body", 1000);
+  const at = str(f, "at", 40);
+  const start = new Date(at);
+  if (!title || isNaN(start.getTime())) back(f, "/staff/avvisi", { err: "Avviso non valido." });
+  const end = new Date(start.getTime() + 60_000);
+  const { error } = await supabase.from("notifications").delete()
+    .eq("kind", "notice").eq("title", title).eq("body", body)
+    .gte("created_at", start.toISOString()).lt("created_at", end.toISOString());
+  back(f, "/staff/avvisi", error ? { err: "Avviso non eliminato." } : { ok: "Avviso ritirato: non lo vede più nessuno." });
+}

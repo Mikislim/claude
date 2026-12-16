@@ -3,7 +3,8 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { stamp } from "@/lib/format";
 import { Flash, type FlashParams } from "@/components/Flash";
-import { sendNotice } from "../actions";
+import { deleteNotice, sendNotice } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const metadata: Metadata = { title: "Avvisi" };
 
@@ -18,7 +19,7 @@ export default async function Notices({ searchParams }: { searchParams: FlashPar
   // Un avviso a tutti crea una notifica per cliente: le raggruppo per mostrarle una volta
   const seen = new Map<string, { title: string; body: string; created_at: string; n: number }>();
   for (const n of sent ?? []) {
-    const k = n.title + "|" + n.body + "|" + n.created_at.slice(0, 16);
+    const k = n.title + "|" + n.body + "|" + new Date(n.created_at).toISOString().slice(0, 16);
     const prev = seen.get(k);
     if (prev) prev.n++;
     else seen.set(k, { ...n, n: 1 });
@@ -47,7 +48,15 @@ export default async function Notices({ searchParams }: { searchParams: FlashPar
         {seen.size === 0 ? <p className="empty">Nessun avviso inviato.</p> : (
           <ul className="list">
             {[...seen.values()].map((n, i) => (
-              <li key={i}><b>{n.title}</b><br /><span className="small">{n.body}</span><br /><span className="mute small">{stamp(n.created_at)} · {n.n} {n.n === 1 ? "cliente" : "clienti"}</span></li>
+              <li key={i} className="row between" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
+                <div><b>{n.title}</b><br /><span className="small">{n.body}</span><br /><span className="mute small">{stamp(n.created_at)} · {n.n} {n.n === 1 ? "cliente" : "clienti"}</span></div>
+                <form action={deleteNotice}>
+                  <input type="hidden" name="title" value={n.title} />
+                  <input type="hidden" name="body" value={n.body ?? ""} />
+                  <input type="hidden" name="at" value={new Date(n.created_at).toISOString().slice(0, 16) + ":00Z"} />
+                  <ConfirmButton message="Ritirare questo avviso? Sparisce dall'app di tutti i clienti che l'hanno ricevuto.">Elimina</ConfirmButton>
+                </form>
+              </li>
             ))}
           </ul>
         )}

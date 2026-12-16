@@ -8,7 +8,8 @@ import { loadTrainers } from "@/lib/staff";
 import { KIND_LABEL, type Member, type Session, type WorkoutCard } from "@/lib/types";
 import { Flash, type FlashParams } from "@/components/Flash";
 import { CardEditor } from "@/components/CardEditor";
-import { addToSession, removeFromSession, setCancelled, updateSession } from "../../actions";
+import { addToSession, deleteSession, removeFromSession, setCancelled, updateSession } from "../../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const metadata: Metadata = { title: "Lezione" };
 
@@ -113,6 +114,15 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
             <input type="hidden" name="cancelled" value={session.cancelled ? "0" : "1"} />
             <button className={session.cancelled ? "" : "danger"}>{session.cancelled ? "Ripristina lezione" : "Annulla lezione"}</button>
           </form>
+          {session.slot_id ? (
+            <p className="small mute" style={{ marginTop: 10 }}>È una lezione dell&apos;orario fisso: per toglierla del tutto elimina l&apos;orario da <Link href="/staff/impostazioni">Orario</Link>.</p>
+          ) : (
+            <form action={deleteSession} style={{ marginTop: 10 }}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="back" value={back} />
+              <ConfirmButton message={`Eliminare questa lezione${members.length ? ` e le schede dei ${members.length} clienti` : ""}? Non si può annullare.`}>Elimina lezione</ConfirmButton>
+            </form>
+          )}
         </section>
       </div>
     </>

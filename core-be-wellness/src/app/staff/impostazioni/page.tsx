@@ -6,7 +6,8 @@ import { loadTrainers, WEEKDAYS } from "@/lib/staff";
 import { KIND_LABEL } from "@/lib/types";
 import { Flash, type FlashParams } from "@/components/Flash";
 import { StaffAccess } from "@/components/StaffAccess";
-import { saveSlot, saveTrainer, setSlotTrainer, toggleSlot } from "../actions";
+import { deleteSlot, deleteTrainer, saveSlot, saveTrainer, setSlotTrainer, toggleSlot } from "../actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const metadata: Metadata = { title: "Orario e trainer" };
 
@@ -61,6 +62,10 @@ export default async function Settings({ searchParams }: { searchParams: FlashPa
                     <input type="hidden" name="id" value={s.id} /><input type="hidden" name="active" value={s.active ? "0" : "1"} />
                     <button className="link">{s.active ? "Sospendi" : "Riattiva"}</button>
                   </form>
+                  <form action={deleteSlot}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <ConfirmButton message={`Eliminare l'orario di ${WEEKDAYS[s.weekday]} alle ${time(s.start_time)}?${(used.get(s.id) ?? 0) ? ` I suoi ${used.get(s.id)} clienti fissi perdono questo appuntamento.` : ""} Le lezioni future senza scheda spariscono, quelle già fatte restano.`}>Elimina</ConfirmButton>
+                  </form>
                 </td>
               </tr>
             ))}
@@ -91,6 +96,12 @@ export default async function Settings({ searchParams }: { searchParams: FlashPa
                 <label className="check" style={{ margin: 0 }}><input type="checkbox" name="active" defaultChecked={t.active} disabled={!isAdmin} /> Attivo</label>
                 {isAdmin && <button>Salva</button>}
               </form>
+              {isAdmin && t.profile_id !== me.userId && (
+                <form action={deleteTrainer} className="row" style={{ justifyContent: "flex-end" }}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <ConfirmButton message={`Eliminare ${t.name}?${t.profile_id ? " Perde anche l'accesso al gestionale." : ""} Le sue lezioni e i suoi orari restano, senza trainer.`}>Elimina trainer</ConfirmButton>
+                </form>
+              )}
               {isAdmin && (
                 <StaffAccess
                   trainerId={t.id}
