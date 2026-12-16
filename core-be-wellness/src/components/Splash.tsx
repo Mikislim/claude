@@ -15,12 +15,12 @@ function SplashBody({ hello }: { hello?: string }) {
 
 /**
  * Ingresso all'apertura dell'app: solo CSS, così parte prima ancora che la pagina sia interattiva.
- * Lo script nel layout aggiunge "no-intro" se è già stato visto in questa sessione.
+ * Lo script nel layout aggiunge "no-intro" se l'app è stata aperta da poco.
  */
-export function IntroSplash() {
+export function IntroSplash({ hello }: { hello?: string }) {
   return (
     <div className="splash intro" aria-hidden="true">
-      <SplashBody />
+      <SplashBody hello={hello} />
     </div>
   );
 }

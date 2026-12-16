@@ -3,9 +3,11 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { HashSession } from "@/components/HashSession";
 import { IntroSplash, WelcomeSplash } from "@/components/Splash";
+import { getMe } from "@/lib/auth";
 
-// Prima del disegno della pagina: l'animazione d'ingresso si vede una sola volta per sessione.
-const INTRO_ONCE = `try{if(sessionStorage.getItem("cbw-intro"))document.documentElement.classList.add("no-intro");else sessionStorage.setItem("cbw-intro","1")}catch(e){}`;
+// Prima del disegno della pagina: l'animazione d'ingresso parte quando si apre l'app
+// dopo almeno 20 minuti di pausa, non a ogni ricarica.
+const INTRO_ONCE = `try{var k="cbw-intro",n=Date.now(),t=+localStorage.getItem(k)||0;if(n-t<12e5)document.documentElement.classList.add("no-intro");localStorage.setItem(k,n)}catch(e){}`;
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
@@ -21,14 +23,16 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const me = await getMe();
+  const first = me?.name && !me.name.includes("@") ? me.name.trim().split(/\s+/)[0] : "";
   return (
     <html lang="it" className={sans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_ONCE }} />
       </head>
       <body>
-        <IntroSplash />
+        <IntroSplash hello={first ? `Ciao, ${first}!` : undefined} />
         <WelcomeSplash />
         <HashSession />
         {children}

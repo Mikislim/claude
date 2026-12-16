@@ -226,6 +226,7 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; color: var
 .splash.welcome { animation-delay: 1.3s; pointer-events: auto; }
 .splash.welcome .bar::after { animation-duration: 1.1s; }
 .no-intro .splash.intro { display: none; }
+.splash.intro:has(.hello) { animation-delay: 1.4s; }
 @keyframes logo-in { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 #ffcc0088; } 100% { box-shadow: 0 0 0 28px #ffcc0000; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -237,6 +238,8 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; color: var
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
-  .splash { display: none; }
+  /* Con "Riduci movimento": niente movimenti, solo una dissolvenza. */
+  .splash { animation-duration: .35s !important; animation-delay: .9s !important; }
+  .splash.welcome { animation-delay: 1.2s !important; }
 }
 html:not(.no-intro) .auth > div { animation-delay: 1.2s; }
