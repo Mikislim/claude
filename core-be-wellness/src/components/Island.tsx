@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -27,13 +27,34 @@ export function Island({ items, label }: { items: NavItem[]; label: string }) {
 
   const activeIndex = target !== null ? items.findIndex((it) => it.href === target) : items.findIndex((it) => matches(it, path));
 
+  // La pillola gialla prende posizione e larghezza dalla scheda attiva, che può essere più larga delle altre.
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current, pill = pillRef.current;
+    if (!nav || !pill) return;
+    const place = () => {
+      const a = nav.querySelector<HTMLElement>("a[aria-current]");
+      if (!a) return;
+      pill.style.width = `${a.offsetWidth}px`;
+      pill.style.transform = `translateX(${a.offsetLeft}px)`;
+    };
+    place();
+    // Le schede cambiano larghezza con un'animazione: la pillola le segue fotogramma per fotogramma.
+    const ro = new ResizeObserver(place);
+    ro.observe(nav);
+    nav.querySelectorAll("a").forEach((a) => ro.observe(a));
+    return () => ro.disconnect();
+  }, [activeIndex]);
+
   return (
     <nav
+      ref={navRef}
       className={items.length >= 5 ? "island compact" : "island"}
       aria-label={label}
       style={{ "--n": items.length, "--i": Math.max(activeIndex, 0) } as React.CSSProperties}
     >
-      <span className="island-pill" aria-hidden="true" data-on={activeIndex >= 0 ? "" : undefined} />
+      <span ref={pillRef} className="island-pill" aria-hidden="true" data-on={activeIndex >= 0 ? "" : undefined} />
       {items.map((it, i) => (
         <Link
           key={it.href}

@@ -74,10 +74,8 @@ nav.island .island-pill { display: none; }
 .client nav.island a { flex: 1; min-width: 0; white-space: nowrap; flex-direction: column; gap: 2px; padding: 8px 2px; border-radius: 20px; font-size: 11px; color: #ffffffb0; justify-content: center; }
 .client nav.island a[aria-current="page"] { background: transparent; color: #000; }
 .client nav.island .island-pill {
-  display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px; border-radius: 20px; background: var(--y);
-  width: calc((100% - 12px - (var(--n) - 1) * 2px) / var(--n));
-  transform: translateX(calc(var(--i) * (100% + 2px))); opacity: 0;
-  transition: transform .34s cubic-bezier(.3, 1.25, .5, 1), opacity .2s ease;
+  display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; border-radius: 20px; background: var(--y);
+  opacity: 0; transition: transform .34s cubic-bezier(.3, 1.15, .5, 1), opacity .2s ease;
 }
 .client nav.island .island-pill[data-on] { opacity: 1; }
 .client nav.island .badge { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; }
@@ -98,13 +96,15 @@ nav.island .island-pill { display: none; }
   nav.island.compact a:not([aria-current]) .lbl { display: none; }
   nav.island.compact a[aria-current] .lbl { animation: lbl-in .25s ease both; }
   nav.island.compact { padding: 7px; }
-  nav.island.compact .island-pill { top: 7px; bottom: 7px; left: 7px; width: calc((100% - 14px - (var(--n) - 1) * 2px) / var(--n)); }
+  nav.island.compact .island-pill { top: 7px; bottom: 7px; }
+  /* La scheda attiva si allarga quanto serve al suo nome */
+  nav.island.compact a { flex: 1 1 0; transition: flex-grow .34s cubic-bezier(.3, 1.15, .5, 1), color .18s ease; }
+  nav.island.compact a[aria-current] { flex-grow: 2.3; }
+  nav.island.compact a .lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   nav.island a[aria-current="page"] { background: transparent; color: #000; }
   nav.island .island-pill {
-    display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 6px; border-radius: 20px; background: var(--y);
-    width: calc((100% - 12px - (var(--n) - 1) * 2px) / var(--n));
-    transform: translateX(calc(var(--i) * (100% + 2px))); opacity: 0;
-    transition: transform .34s cubic-bezier(.3, 1.25, .5, 1), opacity .2s ease;
+    display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; border-radius: 20px; background: var(--y);
+    opacity: 0; transition: transform .34s cubic-bezier(.3, 1.15, .5, 1), opacity .2s ease;
   }
   nav.island .island-pill[data-on] { opacity: 1; }
   nav.island .badge { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; }
