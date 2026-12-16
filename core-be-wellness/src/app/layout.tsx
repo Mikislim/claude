@@ -6,8 +6,8 @@ import { IntroSplash, WelcomeSplash } from "@/components/Splash";
 import { getMe } from "@/lib/auth";
 
 // Prima del disegno della pagina: l'animazione d'ingresso parte quando si apre l'app
-// dopo almeno 20 minuti di pausa, non a ogni ricarica.
-const INTRO_ONCE = `try{var k="cbw-intro",n=Date.now(),t=+localStorage.getItem(k)||0;if(n-t<12e5)document.documentElement.classList.add("no-intro");localStorage.setItem(k,n)}catch(e){}`;
+// dopo almeno 2 minuti di pausa, non a ogni ricarica.
+const INTRO_ONCE = `try{var k="cbw-intro",n=Date.now(),t=+localStorage.getItem(k)||0;if(n-t<12e4)document.documentElement.classList.add("no-intro");localStorage.setItem(k,n)}catch(e){}`;
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
