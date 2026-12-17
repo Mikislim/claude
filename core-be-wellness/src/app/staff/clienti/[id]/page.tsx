@@ -10,6 +10,7 @@ import { Flash, type FlashParams } from "@/components/Flash";
 import { MemberForm } from "@/components/MemberForm";
 import { CertPill } from "@/components/CertPill";
 import { AccessBox } from "@/components/AccessBox";
+import { MonthHistory } from "@/components/MonthHistory";
 import {
   addCharge, addFixed, archiveMember, deleteCharge, deleteMember, markPaid, removeFixed, reviewCert, unarchiveMember,
 } from "../../actions";
@@ -27,7 +28,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   if (!data) notFound();
   const m = data as Member;
 
-  const [{ data: fixed }, { data: slots }, { data: sm }, { data: charges }, { data: certs }, tr, { data: recent }] = await Promise.all([
+  const [{ data: fixed }, { data: slots }, { data: sm }, { data: charges }, { data: certs }, tr, { data: recent }, { data: attended }] = await Promise.all([
     supabase.from("slot_members").select("slot_id").eq("member_id", id),
     supabase.from("slots").select("*").eq("active", true).order("weekday").order("start_time"),
     supabase.from("slot_members").select("slot_id"),
@@ -37,6 +38,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
     supabase.from("sessions").select("id, date, start_time, kind, session_members!inner(member_id)")
       .eq("session_members.member_id", id).eq("cancelled", false).lte("date", todayISO())
       .order("date", { ascending: false }).order("start_time", { ascending: false }).limit(8),
+    supabase.from("sessions").select("date, session_members!inner(member_id)")
+      .eq("session_members.member_id", id).eq("cancelled", false).lte("date", todayISO()).limit(5000),
   ]);
   const mine = new Set((fixed ?? []).map((r) => r.slot_id));
   const used = new Map<string, number>();
@@ -106,6 +109,12 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
         </section>
 
         <section>
+          <MonthHistory
+            lessonDates={(attended ?? []).map((r) => r.date as string)}
+            charges={chargeList}
+            since={(data as { created_at?: string }).created_at?.slice(0, 10) ?? todayISO()}
+            today={todayISO()}
+          />
           <div className="card">
             <h2>Pagamenti</h2>
             {chargeList.length === 0 ? <p className="mute">Nessun pagamento.</p> : (
